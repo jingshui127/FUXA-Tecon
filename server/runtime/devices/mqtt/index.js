@@ -93,6 +93,12 @@ function MQTTclient(_data, _logger, _events, _runtime) {
                         });
                         client.on("close", function (err) {
                             logger.warn(`'${data.name}' client close ${data.property.address}`, true);
+                            // 对端干净关闭（只触发 close、无 error）时，connect Promise 会永远悬空：
+                            // device.js 的 deviceConnecting 卡在 true → 之后永不重试。这里补结算与解锁。
+                            if (!client || !client.connected) {
+                                _checkWorking(false);
+                                reject(err || new Error('connection closed'));
+                            }
                         });
                         client.on("error", function (err) {
                             logger.error(`'${data.name}' try to connect error! ${err}`);

@@ -171,6 +171,7 @@ function Device(data, runtime) {
         return new Promise(function (resolve, reject) {
             currentCmd = DeviceCmdEnum.STOP;
             connectGeneration++;
+            deviceConnecting = false;       // 停设备时复位连接中标志，避免挂起的 connect 让后续 start 永久跳过重连
             logger.info(`'${property.name}' stop`);
             if (devicePolling) {
                 clearInterval(devicePolling);

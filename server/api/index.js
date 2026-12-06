@@ -22,6 +22,7 @@ var daqApi = require('./daq');
 var schedulerApi = require('./scheduler');
 var recipesApi = require('./recipes');
 var commandApi = require('./command');
+var eventsHistoryApi = require('./events_history');
 const reports = require('../dist/reports.service');
 const reportsApi = new reports.ReportsApiService();
 const verifyApiOrToken = require('./apikeys/verify-api-or-token');
@@ -90,6 +91,8 @@ function init(_server, _runtime) {
             apiApp.use(scriptsApi.app());
             resourcesApi.init(runtime, authMiddleware, verifyGroups);
             apiApp.use(resourcesApi.app());
+            eventsHistoryApi.init(runtime, authMiddleware, verifyGroups);
+            apiApp.use(eventsHistoryApi.app());
             commandApi.init(runtime, authMiddleware, verifyGroups);
             apiApp.use(commandApi.app());
             reportsApi.init(runtime, authMiddleware, verifyGroups);

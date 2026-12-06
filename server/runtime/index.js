@@ -24,6 +24,7 @@ const schedulerService = require('./scheduler/scheduler-service');
 const recipeStorage = require('./recipes/recipe-storage');
 const recipeService = require('./recipes/recipe-service');
 var jobs = require('./jobs');
+var EventsHistory = require('./events_history');
 
 var api;
 var settings
@@ -34,6 +35,7 @@ var notificatorMgr;
 var scriptsMgr;
 var jobsMgr;
 var schedulerInitPromise = Promise.resolve();
+var eventsHistoryMgr;
 var tagsSubscription = new Map();
 var socketPool = new Map();
 var socketMutex = new Map();
@@ -118,6 +120,7 @@ function init(_io, _api, _settings, _log, eventsMain) {
     }).catch(function (err) {
         logger.error('runtime.failed-to-init project');
     });
+    eventsHistoryMgr = EventsHistory.create(runtime);
     alarmsMgr = alarms.create(runtime);
     notificatorMgr = notificator.create(runtime);
     scriptsMgr = scripts.create(runtime);
@@ -865,6 +868,7 @@ var runtime = module.exports = {
     get schedulerService() { return schedulerService },
     get recipeStorage() { return recipeStorage },
     get recipeService() { return recipeService },
+    get eventsHistoryMgr() { return eventsHistoryMgr },
     get alarmsMgr() { return alarmsMgr },
     get notificatorMgr() { return notificatorMgr },
     get scriptsMgr() { return scriptsMgr },

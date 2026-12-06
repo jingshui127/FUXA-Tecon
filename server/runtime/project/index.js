@@ -221,6 +221,10 @@ function setProjectData(cmd, value) {
                 section.table = prjstorage.TableType.GENERAL;
                 section.name = cmd;
                 setHmiLayout(value);
+            } else if (cmd === ProjectDataCmdType.ViewTree) {
+                section.table = prjstorage.TableType.GENERAL;
+                section.name = cmd;
+                setViewTree(value);
             } else if (cmd === ProjectDataCmdType.SetDevice) {
                 section.table = prjstorage.TableType.DEVICES;
                 section.name = value.id;
@@ -402,6 +406,21 @@ function removeDevice(device) {
  */
 function setHmiLayout(layout) {
     data.hmi.layout = layout;
+}
+
+/**
+ * Set Project view tree to local data
+ * @param {*} viewTree
+ */
+function setViewTree(viewTree) {
+    data.viewtree = viewTree;
+}
+
+/**
+ * Get Project view tree
+ */
+function getViewTree() {
+    return data.viewtree;
 }
 
 /**
@@ -1354,6 +1373,7 @@ const ProjectDataCmdType = {
     DelMapsLocation: 'del-maps-location',
     SetArMarker: 'set-ar-marker',
     DelArMarker: 'del-ar-marker',
+    ViewTree: 'viewtree',
 }
 
 module.exports = {
@@ -1375,6 +1395,8 @@ module.exports = {
     getDeviceProperty: getDeviceProperty,
     setDeviceProperty: setDeviceProperty,
     setProjectData: setProjectData,
+    setViewTree: setViewTree,
+    getViewTree: getViewTree,
     getProject: getProject,
     getRawProject: function() { return Promise.resolve(JSON.parse(JSON.stringify(data))); },
     getProjectView: getProjectView,

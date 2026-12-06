@@ -69,9 +69,11 @@ function EventsManager(_runtime) {
      * @param {*} 
      * @returns 
      */
-    this.addEvent = function (type, text) {
+    // extra (optional): { user, deviceName, severity } — PRO only passes (type, text)
+    this.addEvent = function (type, text, extra) {
         return new Promise(function (resolve, reject) {
-            eventstorage.addEvent(new EventHistory(type, text)).then(function (result) {
+            var e = extra || {};
+            eventstorage.addEvent(new EventHistory(type, text, e.user, e.deviceName, e.severity)).then(function (result) {
                 resolve(true);
             }).catch(function (err) {
                 reject(err);
@@ -84,10 +86,13 @@ function EventsManager(_runtime) {
     _init();
 }
 
-function EventHistory(type, text) {
+function EventHistory(type, text, user, deviceName, severity) {
     this.type = type;
     this.text = text;
     this.ontime = new Date().getTime();
+    this.user = user || null;
+    this.deviceName = deviceName || null;
+    this.severity = severity || null;
 }
 
 const EventTypes = {

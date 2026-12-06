@@ -449,15 +449,45 @@ export class NgxUplotComponent implements OnInit, OnDestroy {
     }
 
     setData(data = [[]]) {
-        this.data = data;
+        this.data = data.map((series, index) => index ? NgxUplotComponent.toNumericSeries(series) : series.slice());
         this.uplot.setData(this.data);
     }
 
     addData(data = [[]]) {
         for (var index = 0; index < data.length; index++) {
-            this.data[index] = this.data[index].concat(data[index]);
+            this.data[index] = this.data[index].concat(index ? NgxUplotComponent.toNumericSeries(data[index]) : data[index]);
         }
         this.uplot.setData(this.data);
+    }
+
+    /**
+     * Backported from upstream 2aec9393 (#2803). uPlot 1.6.32 ranges y-scales with plain
+     * `<`/`>` comparisons (no Math.min/max coercion), so string values from DAQ storage
+     * would be compared lexicographically ("5" > "150") and clip the y-axis.
+     */
+    static toNumericValue(value: unknown): number {
+        if (typeof value === 'number' || value === null || value === undefined) {
+            return value as number;
+        }
+        if (typeof value === 'boolean') {
+            return value ? 1 : 0;
+        }
+        if (typeof value === 'string') {
+            const num = +value;
+            if (isFinite(num) && (num !== 0 || value.trim() !== '')) {
+                return num;
+            }
+        }
+        return null;
+    }
+
+    static toNumericSeries(values: unknown[]): number[] {
+        const result = new Array<number>(values.length);
+        for (let i = 0; i < values.length; i++) {
+            const value = values[i];
+            result[i] = typeof value === 'number' ? value : NgxUplotComponent.toNumericValue(value);
+        }
+        return result;
     }
 
     setXScala(min: number, max: number) {
@@ -465,19 +495,20 @@ export class NgxUplotComponent implements OnInit, OnDestroy {
     }
 
 	addValue(index, x, y, size) {
+        const numY = index ? NgxUplotComponent.toNumericValue(y) : y;
         let xpos = this.data[0].indexOf(x);
         if (xpos < 0) {
             this.data[0].push(x);
             for (let i = 0; i < this.data.length; i++) {
 
                 if (i === index) {
-                    this.data[i].push(y);
+                    this.data[i].push(numY);
                 } else if (i) {
                     this.data[i].push(null);
                 }
             }
         } else {
-            this.data[index][xpos] = y;
+            this.data[index][xpos] = numY;
         }
         // remove data out of size
         let min = x - size;

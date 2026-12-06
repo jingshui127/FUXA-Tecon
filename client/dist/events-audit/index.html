@@ -84,11 +84,19 @@ const $=id=>document.getElementById(id);
 let offset=0;
 const limit=()=>parseInt($('f-limit').value,10);
 function base(){return $('base').value.replace(/\/$/,'')}
+// 与 FUXA 前端同源：从 sessionStorage.currentUser.token 取 JWT（secure 模式必需）。
+// 未开 secure 时该值可能为空，fetch 不带 Authorization 也能通。
+function authHeaders(){
+  try{
+    const u=JSON.parse(sessionStorage.getItem('currentUser')||'null');
+    return u&&u.token?{'Authorization':'Bearer '+u.token}:{};
+  }catch(_){return {}}
+}
 function showErr(e){const el=$('err');el.style.display='block';el.textContent='请求失败：'+e}
 function clearErr(){$('err').style.display='none'}
 async function loadStats(){
-  const r=await fetch(base()+'/api/eventsStats');
-  if(!r.ok) throw new Error('eventsStats HTTP '+r.status);
+  const r=await fetch(base()+'/api/eventsStats',{headers:authHeaders(),credentials:'include'});
+  if(!r.ok) throw new Error('eventsStats HTTP '+r.status+(r.status===401?'（未登录或 token 过期：请先在主界面登录再打开本页）':''));
   return r.json();
 }
 async function loadRows(){
@@ -96,8 +104,8 @@ async function loadRows(){
   for(const [id,key] of [['f-type','type'],['f-sev','severity'],['f-user','user'],['f-device','deviceName']]){
     const v=$(id).value.trim(); if(v) q.set(key,v);
   }
-  const r=await fetch(base()+'/api/events?'+q.toString());
-  if(!r.ok) throw new Error('events HTTP '+r.status);
+  const r=await fetch(base()+'/api/events?'+q.toString(),{headers:authHeaders(),credentials:'include'});
+  if(!r.ok) throw new Error('events HTTP '+r.status+(r.status===401?'（未登录或 token 过期：请先在主界面登录再打开本页）':''));
   return r.json();
 }
 function renderStats(st){

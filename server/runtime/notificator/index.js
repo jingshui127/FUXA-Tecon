@@ -301,6 +301,13 @@ function NotificatorManager(_runtime) {
 
                                         const onSuccess = () => {
                                             notification.setNotify(time, stkey);
+                                                                if (runtime.eventsHistoryMgr) {
+                                                                    runtime.eventsHistoryMgr.addEvent(runtime.eventsHistoryMgr.EventTypes.NOTIFICATION, JSON.stringify({
+                                                                        receiver: notification.receiver,
+                                                                        notificationName: notification.name,
+                                                                        summary: alarmsSummary
+                                                                    })).catch(err => logger.error('events history: ' + err));
+                                                                }
                                             logger.info(`notificator.notify.successful (mail): ${new Date()} ${notification.name} ${stkey} ${alarmsSummary}`);
                                         }
 

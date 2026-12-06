@@ -315,6 +315,14 @@ function AlarmsManager(_runtime) {
                         var value = _checkBitmask(alr, tag.value);
                         if (alr.check(time, tag.ts, value, tag.value)) {
                             changed.push(alr);
+                            if (runtime.eventsHistoryMgr) {
+                                runtime.eventsHistoryMgr.addEvent(runtime.eventsHistoryMgr.EventTypes.ALARM, JSON.stringify({
+                                    alarmName: alr.name,
+                                    alarmType: alr.type,
+                                    alarmStatus: alr.status,
+                                    user: alr.userack
+                                })).catch(err => logger.error('events history: ' + err));
+                            }
                         }
                     });
                 }
@@ -466,6 +474,14 @@ function AlarmsManager(_runtime) {
                     var deviceId = devices.getDeviceIdFromTag(alarms[i].subproperty.variableId);
                     if (deviceId) {
                         devices.setDeviceValue(deviceId, alarms[i].subproperty.variableId, alarms[i].subproperty.actparam);
+                                if (runtime.eventsHistoryMgr) {
+                                    runtime.eventsHistoryMgr.addEvent(runtime.eventsHistoryMgr.EventTypes.DEVICE_SET_VALUE, JSON.stringify({
+                                        deviceName: result.getDeviceName(),
+                                        tagName: result.getTagName(alarms[i].subproperty.variableId),
+                                        value: alarms[i].subproperty.actparam,
+                                        from: alarms[i].name
+                                    })).catch(err => logger.error('events history: ' + err));
+                                }
                     } else {
                         logger.error(`alarms.action.deviceId not found: ${alarms[i].name}`);
                     }

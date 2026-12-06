@@ -174,6 +174,12 @@ module.exports = {
                             }
                         });
                         runtime.logger.info('api-signin: ' + userInfo[0].username + ' ' + userInfo[0].fullname + ' ' + userInfo[0].groups);
+                        if (runtime.eventsHistoryMgr) {
+                            runtime.eventsHistoryMgr.addEvent(runtime.eventsHistoryMgr.EventTypes.LOGIN, JSON.stringify({
+                                username: userInfo[0].username,
+                                fullname: userInfo[0].fullname
+                            })).catch(err => runtime.logger.error('events history: ' + err));
+                        }
                         runtime.events.emit('access:login', { username: userInfo[0].username, fullname: userInfo[0].fullname });
                     } else {
                         sendInvalidSignInResponse(res);
@@ -259,7 +265,12 @@ module.exports = {
             clearNodeRedAuthCookie(res);
             const logoutUser = getLogoutUser(req);
             if (logoutUser.username) {
-                runtime.events.emit('access:logout', logoutUser);
+                                if (runtime.eventsHistoryMgr) {
+                    runtime.eventsHistoryMgr.addEvent(runtime.eventsHistoryMgr.EventTypes.LOGOUT, JSON.stringify({
+                        username: logoutUser.username
+                    })).catch(err => runtime.logger.error('events history: ' + err));
+                }
+runtime.events.emit('access:logout', logoutUser);
             }
             res.status(204).end();
         });

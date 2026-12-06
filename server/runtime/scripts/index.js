@@ -80,7 +80,13 @@ function ScriptsManager(_runtime) {
                     const result = await scriptModule.runTestScript(script);
                     resolve(result !== null ? result : `Script OK: ${script.name}`);
                 } else {
-                    // Removed logging for script execution
+                                if (toLogEvent && runtime.eventsHistoryMgr) {
+                runtime.eventsHistoryMgr.addEvent(runtime.eventsHistoryMgr.EventTypes.SCRIPT, JSON.stringify({
+                    scriptName: script.name,
+                    scriptParam: script.parameters
+                })).catch(err => logger.error('events history: ' + err));
+            }
+// Removed logging for script execution
                     const result = await scriptModule.runScript(script);
                     resolve(result);
                 }

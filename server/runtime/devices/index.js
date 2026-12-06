@@ -304,7 +304,15 @@ async function setTagValue(tagid, value) {
     try {
         let deviceid = getDeviceIdFromTag(tagid)
         if (activeDevices[deviceid]) {
-            return  await activeDevices[deviceid].setValue(tagid, value);
+                        if (runtime.eventsHistoryMgr) {
+                runtime.eventsHistoryMgr.addEvent(runtime.eventsHistoryMgr.EventTypes.DEVICE_SET_VALUE, JSON.stringify({
+                    deviceName: (activeDevices[deviceid].getDeviceName ? activeDevices[deviceid].getDeviceName() : deviceid),
+                    tagName: tagid,
+                    value: value,
+                    from: "api"
+                })).catch(err => runtime.logger.error('events history: ' + err));
+            }
+return  await activeDevices[deviceid].setValue(tagid, value);
         }
     } catch (err) {
         console.error(err);

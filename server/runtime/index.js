@@ -121,6 +121,11 @@ function init(_io, _api, _settings, _log, eventsMain) {
         logger.error('runtime.failed-to-init project');
     });
     eventsHistoryMgr = EventsHistory.create(runtime);
+    if (eventsHistoryMgr) {
+        eventsHistoryMgr.addEvent(eventsHistoryMgr.EventTypes.SYSTEM, JSON.stringify({
+            message: "started"
+        })).catch(err => logger.error('events history: ' + err));
+    }
     alarmsMgr = alarms.create(runtime);
     notificatorMgr = notificator.create(runtime);
     scriptsMgr = scripts.create(runtime);
@@ -135,6 +140,11 @@ function init(_io, _api, _settings, _log, eventsMain) {
     events.on('script-console', scriptConsoleOutput);
 
     io.on('connection', async (socket) => {
+        if (eventsHistoryMgr) {
+            eventsHistoryMgr.addEvent(eventsHistoryMgr.EventTypes.CLIENT_CONNECT, JSON.stringify({
+                connect: socket.handshake.address
+            })).catch(err => logger.error('events history: ' + err));
+        }
         logger.info(`socket.io client connected ${socket.id}`);
         socket.tagsClientSubscriptions = [];
         // check authorizations
@@ -163,6 +173,11 @@ function init(_io, _api, _settings, _log, eventsMain) {
         }
 
         socket.on('disconnect', (reason) => {
+            if (eventsHistoryMgr) {
+                eventsHistoryMgr.addEvent(eventsHistoryMgr.EventTypes.CLIENT_DISCONNECT, JSON.stringify({
+                    disconnect: socket.handshake.address
+                })).catch(err => logger.error('events history: ' + err));
+            }
             logger.info('socket.io disconnection:', socket.id, 'reason', reason);
         });
 
@@ -218,6 +233,15 @@ function init(_io, _api, _settings, _log, eventsMain) {
                         return;
                     }
                     devices.setDeviceValue(message.var.source, message.var.id, message.var.value, message.fnc);
+                    if (eventsHistoryMgr) {
+                        eventsHistoryMgr.addEvent(eventsHistoryMgr.EventTypes.DEVICE_SET_VALUE, JSON.stringify({
+                            deviceName: message.var.source,
+                            tagName: message.var.id,
+                            value: message.var.value,
+                            fnc: message.fnc,
+                            from: socket.userId || "guest"
+                        })).catch(err => logger.error('events history: ' + err));
+                    }
                 }
             } catch (err) {
                 logger.error(`${Events.IoEventTypes.DEVICE_VALUES}: ${err}`);

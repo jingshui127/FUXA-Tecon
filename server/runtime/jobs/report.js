@@ -35,6 +35,13 @@ function Report(_property, _runtime) {
                             });
                         }
                         lastExecuted = currentTime;
+                        if (runtime.eventsHistoryMgr) {
+                            runtime.eventsHistoryMgr.addEvent(runtime.eventsHistoryMgr.EventTypes.REPORT, JSON.stringify({
+                                receiver: property.receiver,
+                                reportName: property.name,
+                                path: filepath
+                            })).catch(err => logger.error('events history: ' + err));
+                        }
                         resolve(filepath);
                     }).catch(function (err) {
                         reject(err);

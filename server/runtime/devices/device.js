@@ -161,6 +161,11 @@ function Device(data, runtime) {
             deviceCheckStatus = setInterval(function () {
                 self.checkStatus();
             }, DEVICE_CHECK_STATUS_INTERVAL);
+        if (runtime.eventsHistoryMgr) {
+            runtime.eventsHistoryMgr.addEvent(runtime.eventsHistoryMgr.EventTypes.DEVICE_START, JSON.stringify({
+                deviceName: property.name
+            })).catch(err => logger.error('events history: ' + err));
+        }
         }
     }
 
@@ -173,6 +178,11 @@ function Device(data, runtime) {
             connectGeneration++;
             deviceConnecting = false;       // 停设备时复位连接中标志，避免挂起的 connect 让后续 start 永久跳过重连
             logger.info(`'${property.name}' stop`);
+        if (runtime.eventsHistoryMgr) {
+            runtime.eventsHistoryMgr.addEvent(runtime.eventsHistoryMgr.EventTypes.DEVICE_STOP, JSON.stringify({
+                deviceName: property.name
+            })).catch(err => logger.error('events history: ' + err));
+        }
             if (devicePolling) {
                 clearInterval(devicePolling);
                 devicePolling = null;

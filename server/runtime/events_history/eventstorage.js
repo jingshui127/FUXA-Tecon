@@ -86,22 +86,66 @@ function clearEvents(all) {
 }
 
 /**
- * Return the Events history
+ * Return the Events history.
+ * filters (optional): { type, user, deviceName, severity, limit, offset }
+ * All filter values are bound parameters (no string concatenation).
+ * Keeps PRO's 2-argument call (from, to) working.
  */
-function getEventsHistory(from, to) {
+function getEventsHistory(from, to, filters) {
+    return new Promise(function (resolve, reject) {
+        if (!db_event) {
+            reject(false);
+        } else {
+            var f = filters || {};
+            var start = from || 0;
+            var end = to || Number.MAX_SAFE_INTEGER;
+            var where = ["ontime BETWEEN ? and ?"];
+            var params = [start, end];
+            [['type', f.type], ['user', f.user], ['deviceName', f.deviceName], ['severity', f.severity]].forEach(function (pair) {
+                if (pair[1] !== undefined && pair[1] !== null && pair[1] !== '') {
+                    where.push(pair[0] + " = ?");
+                    params.push(pair[1]);
+                }
+            });
+            var sql = "SELECT * FROM chronicle WHERE " + where.join(" AND ") + " ORDER BY ontime DESC";
+            var limit = parseInt(f.limit, 10);
+            if (limit > 0) {
+                sql += " LIMIT ? OFFSET ?";
+                params.push(limit, parseInt(f.offset, 10) || 0);
+            }
+            db_event.all(sql, params, function (err, rows) {
+                if (err) {
+                    reject(err);
+                } else {
+                    resolve(rows);
+                }
+            });
+        }
+    });
+}
+
+/**
+ * Aggregate event counts for stats: Top-N by type and per-day distribution.
+ */
+function getEventsStats(from, to) {
     return new Promise(function (resolve, reject) {
         if (!db_event) {
             reject(false);
         } else {
             var start = from || 0;
             var end = to || Number.MAX_SAFE_INTEGER;
-            var sql = "SELECT * FROM chronicle WHERE ontime BETWEEN ? and ? ORDER BY ontime DESC";
-            db_event.all(sql, [start, end], function (err, rows) {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve(rows);
-                }
+            var byTypeSql = "SELECT type, COUNT(*) AS count FROM chronicle WHERE ontime BETWEEN ? and ? GROUP BY type ORDER BY count DESC";
+            var byDaySql = "SELECT strftime('%Y-%m-%d', ontime/1000, 'unixepoch', 'localtime') AS day, COUNT(*) AS count FROM chronicle WHERE ontime BETWEEN ? and ? GROUP BY day ORDER BY day";
+            var bySeveritySql = "SELECT severity, COUNT(*) AS count FROM chronicle WHERE ontime BETWEEN ? and ? GROUP BY severity ORDER BY count DESC";
+            db_event.all(byTypeSql, [start, end], function (err, byType) {
+                if (err) return reject(err);
+                db_event.all(byDaySql, [start, end], function (err, byDay) {
+                    if (err) return reject(err);
+                    db_event.all(bySeveritySql, [start, end], function (err, bySeverity) {
+                        if (err) return reject(err);
+                        resolve({ byType: byType, byDay: byDay, bySeverity: bySeverity, total: byType.reduce(function (a, r) { return a + r.count; }, 0) });
+                    });
+                });
             });
         }
     });
@@ -151,5 +195,6 @@ module.exports = {
     close: close,
     clearEvents: clearEvents,
     getEventsHistory: getEventsHistory,
+    getEventsStats: getEventsStats,
     addEvent: addEvent
 };

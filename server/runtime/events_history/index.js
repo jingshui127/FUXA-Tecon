@@ -44,7 +44,8 @@ function EventsManager(_runtime) {
     this.getEventsHistory = function (query, permission) {
         return new Promise(function (resolve, reject) {
             var history = [];
-            eventstorage.getEventsHistory(query.start, query.end).then(result => {
+            // filters: type/user/deviceName/severity/limit/offset passed through to storage
+            eventstorage.getEventsHistory(query.start, query.end, query).then(result => {
                 // for (var i = 0; i < result.length; i++) {
                 //     var alr = new AlarmHistory(result[i].nametype);
                 //     alr.status = result[i].status;
@@ -79,6 +80,13 @@ function EventsManager(_runtime) {
                 reject(err);
             });
         });
+    }
+
+    this.getEventsStats = function (query) {
+        return eventstorage.getEventsStats(
+            query && query.start,
+            query && query.end
+        );
     }
 
     this.EventTypes = EventTypes;

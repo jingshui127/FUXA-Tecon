@@ -81,6 +81,27 @@ module.exports = {
 		  }			
         });
 
+        /**
+         * GET Events statistics (open-source enhancement over PRO):
+         * Top-N by type, per-day distribution, by severity, total.
+         */
+        eventsApp.get('/api/eventsStats', secureFnc, function (req, res) {
+            const permission = checkGroupsFnc(req);
+            if (res.statusCode === 403) {
+                runtime.logger.error("api get events-stats: Tocken Expired");
+            } else if (!authJwt.haveAdminPermission(permission)) {
+                res.status(401).json({ error: "unauthorized_error", message: "Unauthorized!" });
+                runtime.logger.error("api get events-stats: Unauthorized!");
+            } else {
+                runtime.eventsHistoryMgr.getEventsStats(req.query).then(function (result) {
+                    res.json(result);
+                }).catch(function (err) {
+                    res.status(400).json({ error: err.code || "unexpected_error", message: err.message || err.toString() });
+                    runtime.logger.error("api get events-stats: " + err.message);
+                });
+            }
+        });
+
         return eventsApp;
     }
 }

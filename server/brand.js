@@ -274,6 +274,25 @@ function injectBrandToHtml(html) {
     })}</script>`;
     result = result.replace('</head>', `${brandScript}</head>`);
 
+    // Event audit floating entry: a runtime-injected link to the standalone audit page,
+    // so it is reachable from the UI without rebuilding the Angular client.
+    // Opt-out with brand.json {"showEventAuditLink": false}.
+    const showAudit = brand.showEventAuditLink !== false;
+    if (showAudit && result.indexOf('</body>') >= 0) {
+        const auditLink = `<style>
+#tc-audit-link{position:fixed;right:14px;bottom:14px;z-index:2147483000;
+display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:18px;
+background:rgba(13,23,39,.82);border:1px solid rgba(34,211,238,.45);
+color:#9fe8f5;font:12px/1 "Microsoft YaHei",system-ui,sans-serif;
+text-decoration:none;opacity:.55;transition:opacity .18s,box-shadow .18s;backdrop-filter:blur(4px)}
+#tc-audit-link:hover{opacity:1;box-shadow:0 4px 16px rgba(34,211,238,.28)}
+#tc-audit-link svg{width:13px;height:13px;flex:none}
+@media print{#tc-audit-link{display:none}}
+</style><a id="tc-audit-link" href="/events-audit/index.html" target="_blank" rel="noopener" title="事件审计（新窗口打开）">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>事件审计</a>`;
+        result = result.replace('</body>', `${auditLink}</body>`);
+    }
+
     return result;
 }
 

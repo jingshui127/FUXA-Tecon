@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>事件审计 · FUXA 开源版</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#121c2d; --panel2:#0f1828; --line:#233450;
+    --txt:#dbe6f5; --muted:#8496b0; --cyan:#22d3ee; --green:#34d399;
+    --amber:#fbbf24; --red:#f87171; --blue:#60a5fa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--txt);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);font-size:13px}
+  header{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font-size:16px;margin:0;font-weight:600}
+  header .tag{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 8px;border-radius:10px}
+  header .spacer{flex:1}
+  header input{background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:6px 10px;border-radius:6px;width:230px;font-size:12px}
+  header button{background:var(--cyan);border:0;color:#04121d;font-weight:600;padding:7px 14px;border-radius:6px;cursor:pointer;font-size:12px}
+  .wrap{padding:16px 18px;max-width:1400px;margin:0 auto}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card .k{color:var(--muted);font-size:12px}
+  .card .v{font-size:26px;font-weight:600;margin-top:6px}
+  .card.blue .v{color:var(--blue)} .card.green .v{color:var(--green)}
+  .card.amber .v{color:var(--amber)} .card.cyan .v{color:var(--cyan)}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+  .filters select,.filters input{background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:7px 10px;border-radius:6px;font-size:12px}
+  .filters label{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);font-size:12px}
+  th{background:var(--panel2);color:var(--muted);font-weight:500}
+  tr:hover td{background:#16233a}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;border:1px solid var(--line)}
+  .badge.info{color:var(--blue)} .badge.warning{color:var(--amber)} .badge.error{color:var(--red)}
+  .badge.system{color:var(--cyan)} .badge.login{color:var(--green)}
+  .mono{font-family:Consolas,monospace;color:var(--muted)}
+  .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;color:var(--muted)}
+  .pager button{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:5px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+  .pager button:disabled{opacity:.4;cursor:default}
+  .err{background:#3a1620;border:1px solid var(--red);color:#ffd9df;padding:10px 14px;border-radius:8px;margin-bottom:12px;display:none}
+  .top-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .top-list span{background:var(--panel2);border:1px solid var(--line);padding:4px 10px;border-radius:12px;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <h1>事件审计</h1>
+  <span class="tag">FUXA 开源版 · 超出 PRO</span>
+  <span class="spacer"></span>
+  <input id="base" value="http://127.0.0.1:2899" title="FUXA API 基址">
+  <button id="reload">刷新</button>
+</header>
+<div class="wrap">
+  <div class="err" id="err"></div>
+  <div class="stats">
+    <div class="card blue"><div class="k">事件总数</div><div class="v" id="s-total">—</div></div>
+    <div class="card green"><div class="k">事件类型</div><div class="v" id="s-types">—</div></div>
+    <div class="card amber"><div class="k">告警/错误</div><div class="v" id="s-err">—</div></div>
+    <div class="card cyan"><div class="k">活跃天数</div><div class="v" id="s-days">—</div></div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="k">Top 事件分布</div>
+    <div class="top-list" id="top-list"></div>
+  </div>
+  <div class="filters">
+    <label>类型</label><select id="f-type"><option value="">全部</option></select>
+    <label>级别</label><select id="f-sev"><option value="">全部</option><option>info</option><option>warning</option><option>error</option></select>
+    <label>用户</label><input id="f-user" placeholder="user">
+    <label>设备</label><input id="f-device" placeholder="deviceName">
+    <label>每页</label><select id="f-limit"><option>20</option><option>50</option><option>100</option></select>
+  </div>
+  <table>
+    <thead><tr><th>时间</th><th>类型</th><th>级别</th><th>用户</th><th>设备</th><th>内容</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="6" style="text-align:center;color:var(--muted)">加载中…</td></tr></tbody>
+  </table>
+  <div class="pager">
+    <button id="prev">上一页</button><span id="page">1</span><button id="next">下一页</button>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let offset=0;
+const limit=()=>parseInt($('f-limit').value,10);
+function base(){return $('base').value.replace(/\/$/,'')}
+function showErr(e){const el=$('err');el.style.display='block';el.textContent='请求失败：'+e}
+function clearErr(){$('err').style.display='none'}
+async function loadStats(){
+  const r=await fetch(base()+'/api/eventsStats');
+  if(!r.ok) throw new Error('eventsStats HTTP '+r.status);
+  return r.json();
+}
+async function loadRows(){
+  const q=new URLSearchParams({limit:limit(),offset:String(offset)});
+  for(const [id,key] of [['f-type','type'],['f-sev','severity'],['f-user','user'],['f-device','deviceName']]){
+    const v=$(id).value.trim(); if(v) q.set(key,v);
+  }
+  const r=await fetch(base()+'/api/events?'+q.toString());
+  if(!r.ok) throw new Error('events HTTP '+r.status);
+  return r.json();
+}
+function renderStats(st){
+  $('s-total').textContent=st.total??0;
+  $('s-types').textContent=(st.byType||[]).length;
+  $('s-err').textContent=(st.bySeverity||[]).filter(x=>x.severity==='error'||x.severity==='warning').reduce((a,x)=>a+x.count,0);
+  $('s-days').textContent=(st.byDay||[]).length;
+  const top=$('top-list'); top.innerHTML='';
+  (st.byType||[]).slice(0,10).forEach(x=>{
+    const s=document.createElement('span'); s.textContent=x.type+' × '+x.count; top.appendChild(s);
+  });
+  const sel=$('f-type'); const cur=sel.value;
+  sel.innerHTML='<option value="">全部</option>'+(st.byType||[]).map(x=>'<option value="'+x.type+'">'+x.type+' ('+x.count+')</option>').join('');
+  sel.value=cur;
+}
+function renderRows(rows){
+  const tb=$('rows');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--muted)">无匹配事件</td></tr>';return}
+  tb.innerHTML=rows.map(r=>{
+    const sev=r.severity||'';
+    const badge=sev?'<span class="badge '+sev+'">'+sev+'</span>':'<span class="badge">—</span>';
+    const dt=new Date(r.ontime).toLocaleString('zh-CN',{hour12:false});
+    return '<tr><td class="mono">'+dt+'</td><td><span class="badge '+(r.type||'')+'">'+(r.type||'')+'</span></td><td>'+badge+'</td><td>'+(r.user||'—')+'</td><td>'+(r.deviceName||'—')+'</td><td class="mono">'+escapeHtml(r.text||'')+'</td></tr>';
+  }).join('');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function refresh(){
+  clearErr();
+  try{
+    const [st,rows]=await Promise.all([loadStats(),loadRows()]);
+    renderStats(st); renderRows(rows);
+    $('page').textContent=String(Math.floor(offset/limit())+1);
+    $('prev').disabled=offset===0;
+    $('next').disabled=rows.length<limit();
+  }catch(e){showErr(e.message)}
+}
+$('reload').onclick=()=>{offset=0;refresh()};
+$('prev').onclick=()=>{offset=Math.max(0,offset-limit());refresh()};
+$('next').onclick=()=>{offset+=limit();refresh()};
+['f-type','f-sev','f-user','f-device','f-limit'].forEach(id=>$(id).onchange=()=>{offset=0;refresh()});
+$('base').onchange=()=>{offset=0;refresh()};
+refresh();
+</script>
+</body>
+</html>

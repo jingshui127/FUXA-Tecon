@@ -50,6 +50,12 @@ module.exports = {
     // Default: 24 Hours (1 Day), 0 is disabled only 1 DB file
     daqTimeToken: 24,
 
+    // Events history retention (chronicle table). Both default 0 = disabled (keep all events).
+    // eventsRetentionDays: drop events older than N days, e.g. 90
+    // eventsRetentionMax:  keep at most N newest events, e.g. 100000
+    eventsRetentionDays: 0,
+    eventsRetentionMax: 0,
+
     // Devices: stale-read watchdog. A device that stays connected while its reads stop
     // advancing (e.g. a PLC that keeps the link open but times out every request) is
     // disconnected and reconnected with backoff, and quarantined (up to 5min) if it persists.

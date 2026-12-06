@@ -17,9 +17,42 @@ function EventsManager(_runtime) {
         // Init Events database
         eventstorage.init(settings, logger).then(result => {
             logger.info('events.eventstorage-init successful!', true);
+            _scheduleRetention();
         }).catch(function (err) {
             logger.error(`events.eventstorage-init failed ${err}`);
         });
+    }
+
+    /**
+     * Retention: drop old events per settings.eventsRetentionDays / eventsRetentionMax.
+     * Both default 0 = disabled (keep current behavior). Runs once after init and every 6h.
+     */
+    var _retentionTimer = null;
+    var _scheduleRetention = function () {
+        var days = settings.eventsRetentionDays;
+        var max = settings.eventsRetentionMax;
+        if ((!days || days <= 0) && (!max || max <= 0)) {
+            return; // disabled
+        }
+        var run = function () {
+            eventstorage.applyRetention(days, max).then(function (r) {
+                if (r.deletedByAge || r.deletedByCount) {
+                    logger.info(`events.retention removed ${r.deletedByAge} by age, ${r.deletedByCount} by count`);
+                }
+            }).catch(function (err) {
+                logger.error(`events.retention failed ${err}`);
+            });
+        };
+        run();
+        _retentionTimer = setInterval(run, 6 * 3600 * 1000);
+        if (_retentionTimer.unref) _retentionTimer.unref();
+    }
+
+    this.close = function () {
+        if (_retentionTimer) {
+            clearInterval(_retentionTimer);
+            _retentionTimer = null;
+        }
     }
 
 

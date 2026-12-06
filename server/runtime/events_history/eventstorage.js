@@ -62,7 +62,17 @@ function _bind() {
                     if (e && !/duplicate column name/i.test(e.message)) {
                         logger.warn(`eventstorage.add-column: ${e.message}`);
                     }
-                    if (++done === alters.length) resolve();
+                    if (++done === alters.length) {
+                        // index for time-range queries (list/paging/stats all filter or sort by ontime)
+                        db_event.exec("CREATE INDEX IF NOT EXISTS idx_chronicle_ontime ON chronicle(ontime);", function (ei) {
+                            if (ei) logger.warn(`eventstorage.create-index: ${ei.message}`);
+                            // composite index helps keyset paging (ontime desc, Sn desc tiebreak)
+                            db_event.exec("CREATE INDEX IF NOT EXISTS idx_chronicle_ontime_sn ON chronicle(ontime DESC, Sn DESC);", function (ei2) {
+                                if (ei2) logger.warn(`eventstorage.create-index2: ${ei2.message}`);
+                                resolve();
+                            });
+                        });
+                    }
                 });
             });
         });
@@ -82,6 +92,37 @@ function clearEvents(all) {
                 resolve();
             }
         });
+    });
+}
+
+/**
+ * Apply retention policy: drop events older than `days` and/or beyond the newest `max` rows.
+ * Both are optional; 0/undefined means "no limit on that axis". Safe to call repeatedly.
+ * Returns { deletedByAge, deletedByCount } for logging.
+ */
+function applyRetention(days, max) {
+    return new Promise(function (resolve, reject) {
+        var result = { deletedByAge: 0, deletedByCount: 0 };
+        var runCount = function () {
+            if (!max || max <= 0) return resolve(result);
+            // keep the newest `max` rows, delete everything older by Sn
+            var sql = "DELETE FROM chronicle WHERE Sn NOT IN (SELECT Sn FROM chronicle ORDER BY ontime DESC, Sn DESC LIMIT ?);";
+            db_event.run(sql, [max], function (err) {
+                if (err) return reject(err);
+                result.deletedByCount = this ? this.changes : 0;
+                resolve(result);
+            });
+        };
+        if (days && days > 0) {
+            var cutoff = Date.now() - days * 24 * 3600 * 1000;
+            db_event.run("DELETE FROM chronicle WHERE ontime < ?;", [cutoff], function (err) {
+                if (err) return reject(err);
+                result.deletedByAge = this ? this.changes : 0;
+                runCount();
+            });
+        } else {
+            runCount();
+        }
     });
 }
 
@@ -107,11 +148,19 @@ function getEventsHistory(from, to, filters) {
                     params.push(pair[1]);
                 }
             });
-            var sql = "SELECT * FROM chronicle WHERE " + where.join(" AND ") + " ORDER BY ontime DESC";
+            var sql = "SELECT * FROM chronicle WHERE " + where.join(" AND ") + " ORDER BY ontime DESC, Sn DESC";
             var limit = parseInt(f.limit, 10);
+            // Keyset paging: pass beforeSn = last row's Sn of the previous page.
+            // Avoids deep OFFSET scans; Sn DESC is the tiebreak so cursor is stable.
+            var beforeSn = parseInt(f.beforeSn, 10);
             if (limit > 0) {
-                sql += " LIMIT ? OFFSET ?";
-                params.push(limit, parseInt(f.offset, 10) || 0);
+                if (beforeSn > 0) {
+                    sql = "SELECT * FROM chronicle WHERE " + where.join(" AND ") + " AND Sn < ? ORDER BY ontime DESC, Sn DESC LIMIT ?";
+                    params.push(beforeSn, limit);
+                } else {
+                    sql += " LIMIT ? OFFSET ?";
+                    params.push(limit, parseInt(f.offset, 10) || 0);
+                }
             }
             db_event.all(sql, params, function (err, rows) {
                 if (err) {
@@ -194,6 +243,7 @@ module.exports = {
     init: init,
     close: close,
     clearEvents: clearEvents,
+    applyRetention: applyRetention,
     getEventsHistory: getEventsHistory,
     getEventsStats: getEventsStats,
     addEvent: addEvent

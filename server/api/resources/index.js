@@ -94,7 +94,9 @@ module.exports = {
                     var fileLabel;
                     if (resourcesFilter.fonts.some(suffix => fileName.endsWith(suffix))) {
                         try {
-                            const font = getFontkit().openSync(filePath);
+                            // fontkit needs an absolute path; `filePath` below is relative
+                            // (_resources/x.ttf) for the client to reference via /_resources/...
+                            const font = getFontkit().openSync(path.join(runtime.settings.resourcesFileDir, fileName));
                             fileLabel = font.fullName;
                         } catch (err) {
                             runtime.logger.warn('api get resources font: ' + fileName + ': ' + err.message);

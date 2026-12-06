@@ -116,6 +116,7 @@ try {
     settings.imagesFileDir = path.resolve(rootDir, '_images');
     settings.widgetsFileDir = path.resolve(rootDir, '_widgets');
     settings.reportsDir = path.resolve(rootDir, '_reports');
+    settings.resourcesFileDir = path.resolve(rootDir, '_resources');
     settings.webcamSnapShotsDir = path.resolve(rootDir, settings.webcamSnapShotsDir);
     settings.logDir = path.resolve(rootDir, settings.logDir);
     settings.dbDir = path.resolve(rootDir, settings.dbDir || '_db');
@@ -261,6 +262,10 @@ if (!fs.existsSync(settings.imagesFileDir)) {
 // Check widgets resources folder
 if (!fs.existsSync(settings.widgetsFileDir)) {
     fs.mkdirSync(settings.widgetsFileDir);
+}
+// Check generic resources folder (fonts/images served to the project, PRO parity)
+if (!fs.existsSync(settings.resourcesFileDir)) {
+    fs.mkdirSync(settings.resourcesFileDir);
 }
 // Check webcam shots  folder
 if (!fs.existsSync(settings.webcamSnapShotsDir)) {
@@ -517,6 +522,7 @@ for (const shellPath of SHELL_ROUTES) {
 app.use(BASE_PATH + '/' + settings.httpUploadFileStatic, express.static(settings.uploadFileDir));
 app.use(BASE_PATH + '/_images', express.static(settings.imagesFileDir));
 app.use(BASE_PATH + '/_widgets', express.static(settings.widgetsFileDir));
+app.use(BASE_PATH + '/_resources', express.static(settings.resourcesFileDir));
 app.use(BASE_PATH + '/snapshots', snapshotAuth, express.static(settings.webcamSnapShotsDir));
 
 var accessLogStream = fs.createWriteStream(settings.logDir + '/api.log', { flags: 'a' });

@@ -32,6 +32,7 @@ module.exports = {
         eventsApp.get('/api/events', secureFnc, function (req, res) {
             const permission = checkGroupsFnc(req);
             if (res.statusCode === 403) {
+                res.status(401).json({ error: "token_expired", message: "Token expired!" });
                 runtime.logger.error("api get events history: Tocken Expired");
             } else if (!authJwt.haveAdminPermission(permission)) {
                 res.status(401).json({ error: "unauthorized_error", message: "Unauthorized!" });
@@ -62,6 +63,7 @@ module.exports = {
         eventsApp.post("/api/eventsClear", secureFnc, function(req, res, next) {
             const permission = checkGroupsFnc(req);
 			 if (res.statusCode === 403) {
+                res.status(401).json({ error: "token_expired", message: "Token expired!" });
                 runtime.logger.error("api post events-clear: Tocken Expired");
             } else if (!authJwt.haveAdminPermission(permission)) {
                 res.status(401).json({error:"unauthorized_error", message: "Unauthorized!"});
@@ -88,6 +90,7 @@ module.exports = {
         eventsApp.get('/api/eventsStats', secureFnc, function (req, res) {
             const permission = checkGroupsFnc(req);
             if (res.statusCode === 403) {
+                res.status(401).json({ error: "token_expired", message: "Token expired!" });
                 runtime.logger.error("api get events-stats: Tocken Expired");
             } else if (!authJwt.haveAdminPermission(permission)) {
                 res.status(401).json({ error: "unauthorized_error", message: "Unauthorized!" });

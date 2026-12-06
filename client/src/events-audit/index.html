@@ -85,11 +85,13 @@ let offset=0;
 const limit=()=>parseInt($('f-limit').value,10);
 function base(){return $('base').value.replace(/\/$/,'')}
 // 与 FUXA 前端同源：从 sessionStorage.currentUser.token 取 JWT（secure 模式必需）。
-// 未开 secure 时该值可能为空，fetch 不带 Authorization 也能通。
+// 未开 secure 时该值可能为空，fetch 不带 token 也能通。
+// 🔴 header 必须是 x-access-token（与主前端 auth-interceptor.ts 一致），
+//    后端 verifyToken 只读 x-access-token，用 Authorization: Bearer 会 401。
 function authHeaders(){
   try{
     const u=JSON.parse(sessionStorage.getItem('currentUser')||'null');
-    return u&&u.token?{'Authorization':'Bearer '+u.token}:{};
+    return u&&u.token?{'x-access-token':u.token}:{};
   }catch(_){return {}}
 }
 function showErr(e){const el=$('err');el.style.display='block';el.textContent='请求失败：'+e}

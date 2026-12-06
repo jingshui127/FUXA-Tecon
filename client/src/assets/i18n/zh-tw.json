@@ -2111,5 +2111,11 @@
     "server": {
         "notification-login": "使用者「{{user}}」已登入 (Login)",
         "notification-logout": "使用者「{{user}}」已登出 (Logout)"
-    }
+    },
+    "editor.view-search": "搜尋視圖",
+    "editor.view-add-folder": "新建分組",
+    "editor.view-collapse-all": "全部摺疊",
+    "editor.view-expand-all": "全部展開",
+    "editor.view-mode-list": "切換為列表",
+    "editor.view-mode-tree": "切換為樹形"
 }

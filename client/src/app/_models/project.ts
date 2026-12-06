@@ -1,5 +1,5 @@
 import { Device, DEVICE_PREFIX } from './device';
-import { Hmi } from './hmi';
+import { Hmi, ViewTreeNode } from './hmi';
 import { Chart } from './chart';
 import { Graph } from './graph';
 import { Alarm } from './alarm';
@@ -21,6 +21,11 @@ export class ProjectData {
     server: Device = new Device(Utils.getGUID(DEVICE_PREFIX));
     /** Hmi resource, layout, SVG, etc. */
     hmi: Hmi = new Hmi();
+    /**
+     * Views tree as persisted by the server (project 'viewtree' key at root level).
+     * Mirrored into hmi.viewTree on load by ProjectService.
+     */
+    viewtree?: ViewTreeNode[];
     /** Devices, connection, Tags, etc. */
     devices = {};
     /** Charts, Tags, colors, etc. */
@@ -77,6 +82,7 @@ export enum ProjectDataCmdType {
     DelMapsLocation = 'del-maps-location',
     SetArMarker = 'set-ar-marker',
     DelArMarker = 'del-ar-marker',
+    ViewTree = 'viewtree',
 }
 
 

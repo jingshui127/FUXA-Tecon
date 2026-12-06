@@ -8,6 +8,21 @@ export class Hmi {
     layout: LayoutSettings = new LayoutSettings();
     /** Views list of hmi project */
     views: View[] = [];
+    /** Hierarchical grouping of views (folders). Persisted as project 'viewtree'. */
+    viewTree: ViewTreeNode[] = [];
+}
+
+/**
+ * A folder in the views tree. Views are attached to a node via View.treeNodeId;
+ * views without treeNodeId (or with an unknown id) are shown at the root level.
+ */
+export interface ViewTreeNode {
+    id: string;
+    name: string;
+    children: ViewTreeNode[];
+    expanded?: boolean;
+    /** optional per-folder accent color, e.g. '#1976d2' */
+    color?: string;
 }
 
 export class View {
@@ -27,6 +42,8 @@ export class View {
     type: ViewType;
     /** Property with events of view like Open or Close */
     property: ViewProperty;
+    /** Folder id in the views tree (Hmi.viewTree); undefined = root level */
+    treeNodeId?: string;
 
     constructor(id?: string, type?: ViewType, name?: string) {
         this.id = id;

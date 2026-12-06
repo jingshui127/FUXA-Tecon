@@ -1,0 +1,112 @@
+<div class="vt-toolbar">
+    <input class="vt-search"
+           type="text"
+           [placeholder]="'editor.view-search' | translate"
+           [(ngModel)]="filter" />
+    <button mat-icon-button
+            (click)="onAddFolder($event)"
+            [matTooltip]="'editor.view-add-folder' | translate">
+        <mat-icon>create_new_folder</mat-icon>
+    </button>
+    <button mat-icon-button
+            (click)="collapseAll()"
+            [matTooltip]="'editor.view-collapse-all' | translate">
+        <mat-icon>unfold_less</mat-icon>
+    </button>
+    <button mat-icon-button
+            (click)="expandAll()"
+            [matTooltip]="'editor.view-expand-all' | translate">
+        <mat-icon>unfold_more</mat-icon>
+    </button>
+</div>
+
+<!-- search results: flat list -->
+<ng-container *ngIf="isFiltering">
+    <div *ngIf="!filteredViews.length" class="vt-empty">—</div>
+    <div *ngFor="let item of filteredViews"
+         class="leftbar-item pointer vt-view"
+         [ngClass]="{'leftbar-item-active': isViewActive(item)}"
+         (click)="onSelectView(item)">
+        <mat-icon class="leftbar-item-type">{{viewIcon(item)}}</mat-icon>
+        <span class="view-item-text">{{item.name}}</span>
+        <span class="vt-path" *ngIf="folderPath(item.treeNodeId)">{{folderPath(item.treeNodeId)}}</span>
+    </div>
+</ng-container>
+
+<!-- tree -->
+<ng-container *ngIf="!isFiltering">
+
+    <ng-container *ngTemplateOutlet="folderList; context: {nodes: tree, depth: 0}"></ng-container>
+
+    <!-- root-level views (no folder) -->
+    <div cdkDropList
+         [cdkDropListData]="tree"
+         (cdkDropListDropped)="onDropTo(null, $event)"
+         class="vt-root-drop">
+        <div *ngFor="let item of rootViews()"
+             class="leftbar-item pointer vt-view"
+             [ngClass]="{'leftbar-item-active': isViewActive(item)}"
+             cdkDrag
+             (cdkDragStarted)="onViewDragStart(item)"
+             (cdkDragEnded)="onDragEnd()"
+             (click)="onSelectView(item)">
+            <mat-icon class="leftbar-item-type">{{viewIcon(item)}}</mat-icon>
+            <span class="view-item-text">{{item.name}}</span>
+            <mat-icon aria-label="More" [matMenuTriggerFor]="menuview" (click)="menuTarget = item; $event.stopPropagation()">more_vert</mat-icon>
+        </div>
+        <div *ngIf="!rootViews().length && !tree.length" class="vt-empty">—</div>
+    </div>
+</ng-container>
+
+<!-- recursive folder list -->
+<ng-template #folderList let-nodes="nodes" let-depth="depth">
+    <ng-container *ngFor="let node of nodes">
+        <div class="vt-folder">
+            <div class="vt-folder-row"
+                 [style.padding-left.px]="depth * 14"
+                 cdkDropList
+                 [cdkDropListData]="node"
+                 (cdkDropListDropped)="onDropTo(node, $event)">
+                <mat-icon class="vt-caret" (click)="toggle(node, $event)">
+                    {{ isCollapsed(node) ? 'chevron_right' : 'expand_more' }}
+                </mat-icon>
+                <mat-icon class="vt-folder-icon">{{ isCollapsed(node) ? 'folder' : 'folder_open' }}</mat-icon>
+                <span class="vt-folder-name" (click)="toggle(node, $event)">{{node.name}}</span>
+                <span class="vt-count">{{countIn(node)}}</span>
+                <mat-icon class="vt-more" aria-label="More" [matMenuTriggerFor]="menufolder" (click)="$event.stopPropagation()">more_vert</mat-icon>
+                <mat-menu #menufolder="matMenu" class="leftbar-item-menu">
+                    <button mat-menu-item (click)="onRenameFolder(node, $event)">{{'editor.view-rename' | translate}}</button>
+                    <button mat-menu-item (click)="onDeleteFolder(node, $event)">{{'editor.view-delete' | translate}}</button>
+                </mat-menu>
+            </div>
+
+            <div *ngIf="!isCollapsed(node)">
+                <!-- views directly in this folder -->
+                <div *ngFor="let item of viewsIn(node.id)"
+                     class="leftbar-item pointer vt-view vt-view-nested"
+                     [style.margin-left.px]="(depth + 1) * 14"
+                     [ngClass]="{'leftbar-item-active': isViewActive(item)}"
+                     cdkDrag
+                     (cdkDragStarted)="onViewDragStart(item)"
+                     (cdkDragEnded)="onDragEnd()"
+                     (click)="onSelectView(item)">
+                    <mat-icon class="leftbar-item-type">{{viewIcon(item)}}</mat-icon>
+                    <span class="view-item-text">{{item.name}}</span>
+                    <mat-icon aria-label="More" [matMenuTriggerFor]="menuview" (click)="menuTarget = item; $event.stopPropagation()">more_vert</mat-icon>
+                </div>
+                <!-- nested folders -->
+                <ng-container *ngTemplateOutlet="folderList; context: {nodes: node.children, depth: depth + 1}"></ng-container>
+            </div>
+        </div>
+    </ng-container>
+</ng-template>
+
+<!-- shared view context menu (single instance, target tracked by menuTarget) -->
+<mat-menu #menuview="matMenu" class="leftbar-item-menu">
+    <button mat-menu-item (click)="onDeleteView(menuTarget, $event)">{{'editor.view-delete' | translate}}</button>
+    <button mat-menu-item (click)="onRenameView(menuTarget, $event)">{{'editor.view-rename' | translate}}</button>
+    <button mat-menu-item (click)="onPropertyView(menuTarget, $event)">{{'editor.view-property' | translate}}</button>
+    <button mat-menu-item (click)="onCloneView(menuTarget, $event)" *ngIf="menuTarget?.type !== cardViewType && menuTarget?.type !== mapsViewType">{{'editor.view-clone' | translate}}</button>
+    <button mat-menu-item (click)="onExportView(menuTarget, $event)" *ngIf="menuTarget?.type !== cardViewType && menuTarget?.type !== mapsViewType">{{'editor.view-export' | translate}}</button>
+    <button mat-menu-item (click)="onCleanView(menuTarget, $event)" *ngIf="menuTarget?.type !== cardViewType && menuTarget?.type !== mapsViewType">{{'editor.view-clean' | translate}}</button>
+</mat-menu>

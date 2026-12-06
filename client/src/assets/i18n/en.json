@@ -612,7 +612,6 @@
     "editor.controls-scheduler-settings": "Time Scheduler settings",
     "editor.controls-recipe": "Recipe",
     "editor.controls-recipe-settings": "Recipe settings",
-
     "scheduler.property-settings-title": "Scheduler settings",
     "scheduler.devices": "Devices",
     "scheduler.device-name": "Device Name",
@@ -2059,7 +2058,6 @@
     "msg.texts-text-remove": "Would you like to remove Text '{{value}}'?",
     "msg.operation-unauthorized": "Operation Unauthorized!",
     "msg.secret-code-required": "Secret code required to sign authentication tokens",
-
     "recipe": {
         "loading": "Loading...",
         "retry": "Retry",
@@ -2112,7 +2110,6 @@
         "upload-completed-errors": "Upload completed with {{count}} error(s)",
         "instance-name": "Instance {{index}}"
     },
-
     "recipes": {
         "title": "Recipes",
         "new-recipe": "New",
@@ -2145,5 +2142,11 @@
     "server": {
         "notification-login": "User \"{{user}}\" logged in (Login)",
         "notification-logout": "User \"{{user}}\" logged out (Logout)"
-    }
+    },
+    "editor.view-search": "Search views",
+    "editor.view-add-folder": "New folder",
+    "editor.view-collapse-all": "Collapse all",
+    "editor.view-expand-all": "Expand all",
+    "editor.view-mode-list": "Switch to list",
+    "editor.view-mode-tree": "Switch to tree"
 }

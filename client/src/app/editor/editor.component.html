@@ -61,6 +61,9 @@
                         <mat-icon aria-label="Add" matTooltip="{{'editor.view-add' | translate}}" *ngIf="panelsState.panelView" class="leftbar-edit-btn"
                             (click)="onAddDoc();$event.stopPropagation()">add
                         </mat-icon>
+                        <mat-icon aria-label="Toggle tree" matTooltip="{{ (viewsPanelMode === 'tree' ? 'editor.view-mode-list' : 'editor.view-mode-tree') | translate }}"
+                            *ngIf="panelsState.panelView" class="leftbar-edit-btn"
+                            (click)="toggleViewsPanelMode();$event.stopPropagation()">{{ viewsPanelMode === 'tree' ? 'view_list' : 'account_tree' }}</mat-icon>
                         <mat-icon aria-label="Import" matTooltip="{{'editor.view-import' | translate}}" *ngIf="panelsState.panelView" class="leftbar-edit-btn"
                             (click)="onImportView();$event.stopPropagation()">system_update_alt</mat-icon>
                         <input type="file" #viewFileImportInput style="display: none" id="viewFileUpload" (click)="$event.stopPropagation()"
@@ -68,7 +71,16 @@
                     </mat-expansion-panel-header>
                     <div appResize class="leftbar-panel view-panel" [(height)]="panelsState.panelViewHeight" [style.height.px]="panelsState.panelViewHeight"
                         (changeEnd)="savePanelState()">
-                        <app-editor-views-list [(views)]="hmi.views"
+                        <app-editor-views-tree *ngIf="viewsPanelMode === 'tree'"
+                                               [views]="hmi.views"
+                                               [tree]="hmi.viewTree"
+                                               [select]="currentView"
+                                               (selected)="onSelectView($event, false)"
+                                               (viewPropertyChanged)="onViewPropertyChanged($event)"
+                                               (cloneView)="onCloneView($event)">
+                        </app-editor-views-tree>
+                        <app-editor-views-list *ngIf="viewsPanelMode === 'list'"
+                                               [(views)]="hmi.views"
                                                [select]="currentView"
                                                (selected)="onSelectView($event, false)"
                                                (viewPropertyChanged)="onViewPropertyChanged($event)"

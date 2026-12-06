@@ -4,7 +4,7 @@ import { Observable, Subject, firstValueFrom, of } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { ProjectData, ProjectDataCmdType, UploadFile } from '../_models/project';
-import { View, LayoutSettings, DaqQuery, ViewType } from '../_models/hmi';
+import { View, LayoutSettings, DaqQuery, ViewType, ViewTreeNode, Hmi } from '../_models/hmi';
 import { Chart } from '../_models/chart';
 import { Graph } from '../_models/graph';
 import { Alarm, AlarmBaseType, AlarmQuery, AlarmsFilter } from '../_models/alarm';
@@ -94,6 +94,7 @@ export class ProjectService {
             if (prj) {
                 this.loadingViews.clear();
                 this.projectData = prj;
+                this.normalizeViewTree(this.projectData);
                 // copy to check before save
                 this.projectOld = JSON.parse(JSON.stringify(this.projectData));
                 this.ready = true;
@@ -134,12 +135,14 @@ export class ProjectService {
                     } else {
                         this.loadingViews.clear();
                         this.projectData = prj;
+                        this.normalizeViewTree(this.projectData);
                     }
                     this.ready = true;
                     this.notifyToLoadHmi();
                 } else {
                     this.loadingViews.clear();
                     this.projectData = prj;
+                    this.normalizeViewTree(this.projectData);
                     // copy to check before save
                     this.projectOld = JSON.parse(JSON.stringify(this.projectData));
                     this.ready = true;
@@ -1071,6 +1074,55 @@ export class ProjectService {
             this.notifySaveError(err);
         });
     }
+
+    /**
+     * Persist the views tree (folders). Views carry the folder reference in View.treeNodeId.
+     * Debounced by the caller when editing, or called directly for single actions.
+     */
+    setViewTree(viewTree: ViewTreeNode[]) {
+        if (!this.projectData?.hmi) {
+            return;
+        }
+        this.projectData.hmi.viewTree = viewTree || [];
+        this.projectData.viewtree = this.projectData.hmi.viewTree;
+        this.storage.setServerProjectData(ProjectDataCmdType.ViewTree, this.projectData.hmi.viewTree, this.projectData).subscribe(() => {
+        }, err => {
+            console.error(err);
+            this.notifySaveError(err);
+        });
+    }
+
+    /**
+     * The server persists the views tree at the project root ('viewtree');
+     * the editor model keeps it under hmi.viewTree. Call after every project load/import.
+     */
+    private normalizeViewTree(prj: ProjectData) {
+        if (!prj) {
+            return;
+        }
+        if (!prj.hmi) {
+            prj.hmi = new Hmi();
+        }
+        if (Array.isArray(prj.viewtree)) {
+            prj.hmi.viewTree = prj.viewtree;
+        } else if (!Array.isArray(prj.hmi.viewTree)) {
+            prj.hmi.viewTree = [];
+        }
+        // views pointing at a folder that no longer exists fall back to root level
+        const ids = new Set<string>();
+        const walk = (nodes: ViewTreeNode[]) => {
+            for (const n of nodes || []) {
+                ids.add(n.id);
+                walk(n.children);
+            }
+        };
+        walk(prj.hmi.viewTree);
+        for (const v of prj.hmi.views || []) {
+            if (v.treeNodeId && !ids.has(v.treeNodeId)) {
+                v.treeNodeId = undefined;
+            }
+        }
+    }
     //#endregion
 
     //#region AR
@@ -1227,6 +1279,7 @@ export class ProjectService {
     setProject(prj: ProjectData, skipNotification = false) {
         if (this.verifyProject(prj)) {
             this.projectData = prj;
+            this.normalizeViewTree(this.projectData);
             if (this.appService.isClientApp) {
                 this.projectData = ResourceStorageService.defileProject(prj);
             }

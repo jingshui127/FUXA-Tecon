@@ -86,6 +86,11 @@ export class EditorComponent implements OnInit, AfterViewInit, OnDestroy {
     colorStroke = this.colorDefault.stroke;
     currentView: View = null;
     hmi: Hmi = new Hmi();// = {_id: '', name: '', networktype: '', ipaddress: '', maskaddress: '' };
+    /**
+     * Views panel presentation: flat list (upstream default) or hierarchical tree (folders).
+     * The choice is remembered per browser; both modes read the same hmi.views array.
+     */
+    viewsPanelMode: 'list' | 'tree' = (localStorage.getItem('fuxa.viewsPanelMode') === 'tree') ? 'tree' : 'list';
     currentMode = '';
     setModeParam: string | any;
     imagefile: string;
@@ -1092,6 +1097,18 @@ export class EditorComponent implements OnInit, AfterViewInit, OnDestroy {
     //#endregion
 
     //#region View Events (Add/Rename/Delete/...)
+    /** Toggle the views panel between flat list and hierarchical tree. */
+    setViewsPanelMode(mode: 'list' | 'tree') {
+        this.viewsPanelMode = mode;
+        try {
+            localStorage.setItem('fuxa.viewsPanelMode', mode);
+        } catch (_) { /* private mode */ }
+    }
+
+    toggleViewsPanelMode() {
+        this.setViewsPanelMode(this.viewsPanelMode === 'tree' ? 'list' : 'tree');
+    }
+
     onAddDoc() {
         let dialogRef = this.dialog.open(ViewPropertyComponent, {
             position: { top: '60px' },

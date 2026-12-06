@@ -196,6 +196,7 @@ import { TagPropertyEditGenericEthernetIPComponent } from './device/tag-property
 import { ViewPropertyComponent } from './editor/view-property/view-property.component';
 import { ResizeDirective } from './_directives/resize.directive';
 import { EditorViewsListComponent } from './editor/editor-views-list/editor-views-list.component';
+import { EditorViewsTreeComponent } from './editor/editor-views-tree/editor-views-tree.component';
 import { SvgUtils } from './_helpers/svg-utils';
 import { FlexWidgetPropertyComponent } from './gauges/gauge-property/flex-widget-property/flex-widget-property.component';
 import { GraphSourceEditComponent } from './editor/graph-config/graph-source-edit/graph-source-edit.component';
@@ -420,6 +421,7 @@ export const myCustomTooltipDefaults: MatTooltipDefaultOptions = {
         WebcamPlayerDialogComponent,
         ResizeDirective,
         EditorViewsListComponent,
+        EditorViewsTreeComponent,
         MapsLocationListComponent,
         MapsLocationPropertyComponent,
         MapsViewComponent,

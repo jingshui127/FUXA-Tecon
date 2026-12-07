@@ -2,5 +2,12 @@
   "name": "fuxa-plugin-runtime",
   "private": true,
   "version": "1.0.0",
-  "description": "FUXA isolated runtime for dynamic npm packages"
+  "description": "FUXA isolated runtime for dynamic npm packages",
+  "overrides": {
+    "canvas": "3.2.3"
+  },
+  "dependencies": {
+    "ads-client": "2.1.0",
+    "node-opcua": "2.149.0"
+  }
 }

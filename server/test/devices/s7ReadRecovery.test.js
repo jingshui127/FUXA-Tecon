@@ -33,10 +33,16 @@ describe('S7 read connection recovery', function () {
                         if (this.dbRead) return this.dbRead(callback);
                         const buffer = Buffer.alloc(length); buffer.writeInt16BE(this.value); callback(0, buffer);
                     },
-                    ReadMultiVars(items, callback) {
+                    // _readVars reads the M/I/Q area through grouped ReadArea (d17533af) rather than
+                    // ReadMultiVars. Mirror the DBRead mock: fill the requested byte span with
+                    // this.value as Int16BE so a clean read yields 17. The per-test override hook is
+                    // named multiRead so the parameterized kind+'Read' cases (db->dbRead,
+                    // multi->multiRead) keep working; it now intercepts ReadArea, which is what the
+                    // multi path actually calls.
+                    ReadArea(area, dbnum, start, size, wordlen, callback) {
                         this.reads++;
-                        if (this.multiRead) return this.multiRead(callback, items);
-                        callback(0, items.map(() => { const buffer = Buffer.alloc(2); buffer.writeInt16BE(this.value); return { Result: 0, Data: buffer }; }));
+                        if (this.multiRead) return this.multiRead(callback, { area, dbnum, start, size, wordlen });
+                        const buffer = Buffer.alloc(size); buffer.writeInt16BE(this.value); callback(0, buffer);
                     }
                 };
                 clients.push(client);
@@ -143,7 +149,10 @@ describe('S7 read connection recovery', function () {
         const tags = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`t${i}`, { id: `t${i}`, name: `Tag ${i}`, type: 'Int', address: `MW${i * 2}` }]));
         const f = fixture(tags); await f.device.connect(); await f.device.polling();
         let finish;
-        f.client.multiRead = (callback, items) => items.length === 20 ? callback(CLIENT_ITEM_ERROR) : (finish = callback);
+        // ReadArea is called once per area-group chunk: the 20-tag chunk spans MW0..MW38 (size 40),
+        // the 1-tag chunk is MW40 (size 2). Fail the big chunk with a client error, hold the small
+        // chunk's callback so a later transport error can arrive after the client error settles.
+        f.client.multiRead = (callback, { size }) => size === 40 ? callback(CLIENT_ITEM_ERROR) : (finish = callback);
         const pending = f.device.polling(); await flush();
         finish(ISO_SEND_ERROR); await pending;
         assert.equal(f.client.disconnects, 1);

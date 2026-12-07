@@ -82,8 +82,8 @@ for (const holdMapLoad of [false, true]) {
         it('logs the actual SQLite write error after closing the database', async function () {
             const tags = await readyWithMappedTag();
             node.addDaqValues(tags, 'device', 'dev-errors');
-            await until(() => collected.errors.some(x => x.includes('addDaqfnc failed!')), 'write failure');
-            const error = collected.errors.find(x => x.includes('addDaqfnc failed!'));
+            await until(() => collected.errors.some(x => x.includes('batch-insert failed!')), 'write failure');
+            const error = collected.errors.find(x => x.includes('batch-insert failed!'));
             assert.match(error, /SQLITE_MISUSE/);
             assert.doesNotMatch(error, /undefined/);
             await turn(); await turn();
@@ -95,7 +95,7 @@ for (const holdMapLoad of [false, true]) {
             node.addDaqValues(tags, 'device', 'dev-errors');
             assert.equal(collected.warnings.filter(x => x.includes('data-overload')).length, 1,
                 'the second synchronous call must exercise the overload branch');
-            await until(() => collected.errors.some(x => x.includes('addDaqfnc failed!')), 'first write rejection');
+            await until(() => collected.errors.some(x => x.includes('batch-insert failed!')), 'first write rejection');
             await turn(); await turn();
             assert.deepEqual(unhandled, [], 'orphan write rejection must have a handler');
         });

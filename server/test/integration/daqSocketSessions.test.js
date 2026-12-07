@@ -54,9 +54,15 @@ function registerRuntime(io, getNodeValues) {
         'recipes/recipe-storage', 'recipes/recipe-service']) {
         dependencies[`./${name}`] = { init };
     }
-    for (const name of ['alarms', 'notificator', 'scripts', 'jobs']) {
+    for (const name of ['alarms', 'notificator', 'scripts', 'jobs', 'resources']) {
         dependencies[`./${name}`] = { create: () => ({}) };
     }
+    dependencies['./events_history'] = {
+        create: () => ({
+            EventTypes: { SYSTEM: 'system' },
+            addEvent: () => Promise.resolve()
+        })
+    };
     const filename = path.join(__dirname, '../../runtime/index.js');
     const context = {
         module: { exports: {} }, console, setInterval() {},

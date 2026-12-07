@@ -47,9 +47,17 @@ function createRuntime(getNodeValues) {
         'recipes/recipe-storage', 'recipes/recipe-service']) {
         dependencies[`./${name}`] = { init: () => Promise.resolve() };
     }
-    for (const name of ['alarms', 'notificator', 'scripts', 'jobs']) {
+    for (const name of ['alarms', 'notificator', 'scripts', 'jobs', 'resources']) {
         dependencies[`./${name}`] = { create: () => ({}) };
     }
+    // events_history: runtime/index.js 会调 addEvent(EventTypes.SYSTEM, ...) 并 .catch()，
+    // mock 需提供 addEvent(返回 promise) 与 EventTypes.SYSTEM。
+    dependencies['./events_history'] = {
+        create: () => ({
+            EventTypes: { SYSTEM: 'system' },
+            addEvent: () => Promise.resolve()
+        })
+    };
     const filename = path.join(__dirname, '../../runtime/index.js');
     const context = {
         module: { exports: {} },

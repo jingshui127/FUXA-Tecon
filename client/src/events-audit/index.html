@@ -49,7 +49,7 @@
   <h1>事件审计</h1>
   <span class="tag">FUXA 开源版 · 超出 PRO</span>
   <span class="spacer"></span>
-  <input id="base" value="http://127.0.0.1:2899" title="FUXA API 基址">
+  <input id="base" value="" title="FUXA API 基址（默认同源，一般无需修改）">
   <button id="reload">刷新</button>
 </header>
 <div class="wrap">
@@ -149,6 +149,9 @@ $('prev').onclick=()=>{offset=Math.max(0,offset-limit());refresh()};
 $('next').onclick=()=>{offset+=limit();refresh()};
 ['f-type','f-sev','f-user','f-device','f-limit'].forEach(id=>$(id).onchange=()=>{offset=0;refresh()});
 $('base').onchange=()=>{offset=0;refresh()};
+// 🔴 API 基址默认同源：从哪个端口打开审计页，就请求哪个端口。
+//    之前写死 http://127.0.0.1:2899（旧测试实例），EXE 跑在 1888 时会 Failed to fetch。
+if(!$('base').value){$('base').value=window.location.origin;}
 refresh();
 </script>
 </body>
